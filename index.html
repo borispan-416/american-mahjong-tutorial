@@ -1193,39 +1193,50 @@ function autoResizeInput(el) {
 }
 
 // ── Speech Recognition ───────────────────────────────────
+// SR_AVAILABLE is set once at startup; a fresh instance is created on every tap
+// because a SpeechRecognition object can only be .start()-ed once per lifetime.
+let SR_CLASS = null;
+
 function initSpeech() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  SR_CLASS = window.SpeechRecognition || window.webkitSpeechRecognition;
   const micBtn = document.getElementById('mic-btn');
   const noSR = document.getElementById('no-sr-note');
-  if (!SR) {
+  if (!SR_CLASS) {
     micBtn.style.display = 'none';
     noSR.style.display = 'block';
-    return;
   }
-  recognition = new SR();
-  recognition.continuous = false;
-  recognition.lang = 'en-US';
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
-
-  recognition.onresult = (e) => {
-    const transcript = e.results[0][0].transcript;
-    document.getElementById('chat-input').value = transcript;
-    autoResizeInput(document.getElementById('chat-input'));
-    stopMic();
-  };
-  recognition.onerror = () => stopMic();
-  recognition.onend = () => stopMic();
 }
 
 function toggleMic() {
-  if (!recognition) return;
-  if (micActive) { recognition.stop(); stopMic(); }
-  else { startMic(); }
+  if (micActive) {
+    // User tapped to stop early
+    if (recognition) { try { recognition.stop(); } catch(_){} }
+    stopMic();
+  } else {
+    startMic();
+  }
 }
 
 function startMic() {
+  if (!SR_CLASS) return;
   try {
+    // Always create a brand-new instance so .start() works every time
+    recognition = new SR_CLASS();
+    recognition.continuous = false;
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (e) => {
+      const transcript = e.results[0][0].transcript;
+      const inp = document.getElementById('chat-input');
+      inp.value = transcript;
+      autoResizeInput(inp);
+      stopMic();
+    };
+    recognition.onerror = () => stopMic();
+    recognition.onend   = () => stopMic();
+
     recognition.start();
     micActive = true;
     const btn = document.getElementById('mic-btn');
@@ -1237,7 +1248,9 @@ function startMic() {
 
 function stopMic() {
   micActive = false;
+  recognition = null;   // release the dead instance
   const btn = document.getElementById('mic-btn');
+  if (!btn) return;
   btn.classList.remove('listening');
   btn.title = 'Tap to dictate';
   btn.innerHTML = '🎤';
