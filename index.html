@@ -1010,22 +1010,11 @@ function toggleChat() {
 }
 
 function checkApiKey() {
-  const key = localStorage.getItem('mj_api_key');
+  // No key needed — requests go through the Cloudflare Worker proxy.
+  // Just restore the saved model preference.
   const savedModel = localStorage.getItem('mj_model') || 'google/gemini-2.0-flash-001';
-  const status = document.getElementById('api-status');
   const sel = document.getElementById('model-select');
   if (sel) sel.value = savedModel;
-  if (key) {
-    const modelLabel = sel ? sel.options[sel.selectedIndex]?.text : savedModel;
-    status.textContent = `✓ Saved — ${modelLabel}`;
-    status.className = 'api-status ok';
-    status.style.display = 'block';
-    document.getElementById('api-key-input').value = '•'.repeat(20);
-  } else {
-    status.style.display = 'none';
-    document.getElementById('chat-settings-body').classList.add('open');
-    document.getElementById('chat-settings-toggle').querySelector('.toggle-arrow').textContent = '▲';
-  }
 }
 
 function toggleSettings() {
@@ -1033,36 +1022,16 @@ function toggleSettings() {
   const arrow = document.getElementById('chat-settings-toggle').querySelector('.toggle-arrow');
   const open = body.classList.toggle('open');
   arrow.textContent = open ? '▲' : '▼';
-  if (open && !localStorage.getItem('mj_api_key')) {
-    document.getElementById('api-key-input').value = '';
-    document.getElementById('api-key-input').focus();
-  }
 }
 
-function saveApiKey() {
-  const val = document.getElementById('api-key-input').value.trim();
-  if (!val || val.includes('•')) { alert('Please enter a valid OpenRouter API key.'); return; }
-  localStorage.setItem('mj_api_key', val);
-  const model = document.getElementById('model-select').value;
+function saveModelPref() {
+  const sel = document.getElementById('model-select');
+  const model = sel.value;
   localStorage.setItem('mj_model', model);
-  const status = document.getElementById('api-status');
-  const modelLabel = document.getElementById('model-select').options[document.getElementById('model-select').selectedIndex].text;
-  status.textContent = `✓ Saved — ${modelLabel}`;
-  status.className = 'api-status ok';
-  status.style.display = 'block';
-  document.getElementById('api-key-input').value = '•'.repeat(20);
+  const modelLabel = sel.options[sel.selectedIndex].text;
   document.getElementById('chat-settings-body').classList.remove('open');
   document.getElementById('chat-settings-toggle').querySelector('.toggle-arrow').textContent = '▼';
-  addSystemMsg(`Ready! Using **${modelLabel}** via OpenRouter. Ask me anything about American Mahjong rules.`);
-}
-
-function clearApiKey() {
-  localStorage.removeItem('mj_api_key');
-  document.getElementById('api-key-input').value = '';
-  const status = document.getElementById('api-status');
-  status.textContent = '✗ No API key set';
-  status.className = 'api-status err';
-  status.style.display = 'block';
+  addSystemMsg(`Switched to **${modelLabel}**.`);
 }
 
 function addMsg(role, text) {
@@ -1118,14 +1087,6 @@ async function sendMessage() {
   const text = input.value.trim();
   if (!text || isTyping) return;
 
-  const apiKey = localStorage.getItem('mj_api_key');
-  if (!apiKey) {
-    document.getElementById('chat-settings-body').classList.add('open');
-    document.getElementById('chat-settings-toggle').querySelector('.toggle-arrow').textContent = '▲';
-    addSystemMsg('Please enter your Anthropic API key in settings below to enable answers.');
-    return;
-  }
-
   input.value = '';
   input.style.height = 'auto';
   addMsg('user', text);
@@ -1137,14 +1098,9 @@ async function sendMessage() {
   try {
     const messages = chatHistory.slice(-10); // keep last 10 turns for context
     const model = localStorage.getItem('mj_model') || 'google/gemini-2.0-flash-001';
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const res = await fetch('https://am-mahjong-ai.boris-pan.workers.dev', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`,
-        'HTTP-Referer': window.location.href,
-        'X-Title': 'American Mahjong Tutorial'
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model,
         max_tokens: 512,
@@ -1156,15 +1112,7 @@ async function sendMessage() {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      if (res.status === 401) {
-        addSystemMsg('Invalid API key — please update it in settings below.');
-        const status = document.getElementById('api-status');
-        status.textContent = '✗ Invalid API key';
-        status.className = 'api-status err';
-        status.style.display = 'block';
-      } else {
-        addSystemMsg(`Error ${res.status}: ${err.error?.message || 'Something went wrong. Please try again.'}`);
-      }
+      addSystemMsg(`Error ${res.status}: ${err.error?.message || 'Something went wrong. Please try again.'}`);
       chatHistory.pop();
     } else {
       const data = await res.json();
@@ -1298,20 +1246,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   <div id="chat-settings-bar">
     <button id="chat-settings-toggle" onclick="toggleSettings()">
-      <span style="font-size:.9rem">⚙️</span> OpenRouter Settings
+      <span style="font-size:.9rem">⚙️</span> AI Model
       <span class="toggle-arrow" style="margin-left:auto">▼</span>
     </button>
     <div id="chat-settings-body">
-      <div class="settings-row" style="margin-bottom:7px">
-        <input id="api-key-input" type="password" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false">
-        <button class="key-btn key-save" onclick="saveApiKey()">Save</button>
-        <button class="key-btn key-clear" onclick="clearApiKey()">Clear</button>
-      </div>
-      <select id="model-select" style="width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:7px 10px;color:#f0e6c8;font-family:Georgia,serif;font-size:.8rem;outline:none;cursor:pointer;margin-bottom:4px">
-        <optgroup label="── Fast &amp; Free ──" style="color:#888">
+      <select id="model-select" onchange="saveModelPref()" style="width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:7px 10px;color:#f0e6c8;font-family:Georgia,serif;font-size:.8rem;outline:none;cursor:pointer;margin-bottom:4px">
+        <optgroup label="── Fast ──" style="color:#888">
           <option value="google/gemini-2.0-flash-001">Gemini 2.0 Flash (Google)</option>
-          <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B (Meta · free tier)</option>
-          <option value="mistralai/mistral-small-3.2-24b-instruct:free">Mistral Small 3.2 24B (free tier)</option>
+          <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B (Meta)</option>
+          <option value="mistralai/mistral-small-3.2-24b-instruct:free">Mistral Small 3.2 24B</option>
         </optgroup>
         <optgroup label="── Balanced ──" style="color:#888">
           <option value="openai/gpt-4o-mini">GPT-4o Mini (OpenAI)</option>
@@ -1324,11 +1267,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <option value="google/gemini-2.5-pro-preview">Gemini 2.5 Pro (Google)</option>
         </optgroup>
       </select>
-      <div id="api-status" style="display:none"></div>
-      <p class="settings-note">
-        Key stored only in this browser — sent directly to OpenRouter, never elsewhere.
-        Get a key &amp; see credits at <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>.
-      </p>
+      <p class="settings-note">Select a model and it saves automatically.</p>
     </div>
   </div>
 </div>
