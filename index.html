@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a5c38">
+<meta name="description" content="Interactive American Mahjong tutorial — learn the tiles, Charleston, calling rules, and winning hands.">
+<title>Learn American Mahjong</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --felt:#1a5c38;--nav:#0d2b1a;--accent:#c9a84c;--tile-bg:#fffbf0;
+  --tile-border:#c9a84c;--text:#f0e6c8;
+  --bam:#2d7a4f;--crak:#c0392b;--dot:#2471a3;--honor:#7d3c98;
+}
+body{font-family:Georgia,serif;background:var(--felt);color:var(--text);min-height:100vh;display:flex}
+#sidebar{width:230px;min-height:100vh;background:var(--nav);padding:0;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;z-index:100;border-right:2px solid var(--accent)}
+#sidebar h1{font-size:1rem;color:var(--accent);text-align:center;padding:20px 15px;border-bottom:1px solid #1a3a2a;line-height:1.5}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 18px;cursor:pointer;transition:background .2s;color:#999;font-size:0.82rem;border-left:3px solid transparent}
+.nav-item:hover{background:rgba(255,255,255,.05);color:#ddd}
+.nav-item.active{background:rgba(201,168,76,.15);color:var(--accent);border-left-color:var(--accent)}
+.nav-item.done{color:#5cb}
+#main{margin-left:230px;flex:1;padding:28px 32px;max-width:calc(100vw - 230px)}
+#prog-bar{height:4px;background:rgba(255,255,255,.1);border-radius:2px;margin-bottom:28px}
+#prog-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .4s ease}
+.section{display:none;animation:fadeIn .3s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.sec-tag{font-size:.68rem;text-transform:uppercase;letter-spacing:2px;color:var(--accent);margin-bottom:8px}
+.sec-title{font-size:1.9rem;color:#fff;margin-bottom:8px}
+.sec-sub{font-size:.95rem;color:#999;font-style:italic;margin-bottom:24px}
+.card{background:rgba(0,0,0,.25);border:1px solid rgba(201,168,76,.2);border-radius:10px;padding:18px 22px;margin-bottom:18px}
+.card h3{color:var(--accent);margin-bottom:10px;font-size:1.05rem}
+.card p,.card li{color:#ccc;line-height:1.7;font-size:.92rem}
+.card ul{padding-left:18px}
+.card li{margin-bottom:4px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.tile{display:inline-flex;align-items:center;justify-content:center;width:50px;height:66px;background:var(--tile-bg);border:2px solid var(--tile-border);border-radius:6px;font-size:1.7rem;box-shadow:2px 3px 6px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.8);cursor:default;transition:transform .15s,box-shadow .15s;position:relative;color:#333;user-select:none;flex-shrink:0}
+.tile:hover{transform:translateY(-4px);box-shadow:2px 6px 12px rgba(0,0,0,.4)}
+.tile.bam{border-color:var(--bam)}
+.tile.crak{border-color:var(--crak)}
+.tile.dot{border-color:var(--dot)}
+.tile.honor{border-color:var(--honor)}
+.tile.flower{border-color:#e74c8b}
+.tile.joker{background:linear-gradient(135deg,#fffbf0,#fff3aa);border-color:#d4ac0d;font-size:1.4rem}
+.tile.clickable{cursor:pointer}
+.tile.selected{transform:translateY(-10px);border-color:var(--accent);box-shadow:0 8px 20px rgba(201,168,76,.5)}
+.tile-rack{display:flex;flex-wrap:wrap;gap:5px;padding:14px;background:rgba(0,0,0,.25);border-radius:8px;min-height:85px;align-items:flex-end}
+.tile-grid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.tile-label{font-size:.6rem;text-transform:uppercase;letter-spacing:1px;text-align:center;margin-top:4px;color:#777}
+.tile-tip{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#0d2b1a;border:1px solid var(--accent);border-radius:5px;padding:6px 10px;font-size:.7rem;white-space:nowrap;z-index:50;color:#ddd;pointer-events:none}
+.tile:hover .tile-tip{display:block}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:6px;border:none;cursor:pointer;font-size:.88rem;font-family:inherit;transition:all .2s}
+.btn-primary{background:var(--accent);color:#0d2b1a;font-weight:bold}
+.btn-primary:hover{background:#e0b85a;transform:translateY(-1px)}
+.btn-secondary{background:rgba(255,255,255,.1);color:#ddd;border:1px solid rgba(255,255,255,.2)}
+.btn-secondary:hover{background:rgba(255,255,255,.15)}
+.btn-green{background:#27ae60;color:#fff}
+.nav-btns{display:flex;justify-content:space-between;margin-top:28px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1)}
+.info-box{border-left:4px solid var(--accent);background:rgba(201,168,76,.1);padding:14px 18px;border-radius:0 8px 8px 0;margin:14px 0}
+.info-box.tip{border-left-color:#27ae60;background:rgba(39,174,96,.1)}
+.info-box.warn{border-left-color:#e74c3c;background:rgba(231,76,60,.1)}
+.info-box strong{color:#fff}
+.info-box p,.info-box li{color:#bbb;font-size:.9rem;line-height:1.6;margin-top:4px}
+.info-box ul{padding-left:16px;margin-top:6px}
+.step{display:flex;gap:14px;margin-bottom:16px}
+.step-n{min-width:28px;height:28px;background:var(--accent);color:#0d2b1a;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:.8rem;flex-shrink:0;margin-top:2px}
+.step-c strong{color:#fff}
+.step-c p{color:#aaa;font-size:.88rem;line-height:1.6;margin-top:3px}
+.quiz-q{background:rgba(0,0,0,.28);border-radius:10px;padding:22px;margin:16px 0}
+.quiz-q h3{color:#fff;margin-bottom:16px;line-height:1.5}
+.quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.q-opt{padding:11px 14px;border-radius:7px;border:2px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);cursor:pointer;color:#bbb;transition:all .2s;font-family:inherit;font-size:.88rem;text-align:left}
+.q-opt:hover{border-color:var(--accent);color:#fff}
+.q-opt.correct{border-color:#27ae60;background:rgba(39,174,96,.18);color:#6ddb8a}
+.q-opt.wrong{border-color:#e74c3c;background:rgba(231,76,60,.18);color:#e47070}
+.q-fb{margin-top:12px;padding:11px 14px;border-radius:6px;display:none}
+.q-fb.show{display:block}
+.q-fb.cfb{background:rgba(39,174,96,.13);color:#6ddb8a;border:1px solid #27ae60}
+.q-fb.wfb{background:rgba(231,76,60,.13);color:#e47070;border:1px solid #e74c3c}
+.badge{display:inline-block;padding:2px 9px;border-radius:4px;font-size:.72rem;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin:2px}
+.badge.pung{background:rgba(231,76,60,.18);color:#e74c3c;border:1px solid #e74c3c}
+.badge.kong{background:rgba(52,152,219,.18);color:#5dade2;border:1px solid #5dade2}
+.badge.quint{background:rgba(155,89,182,.18);color:#af7ac5;border:1px solid #af7ac5}
+.badge.mj{background:rgba(201,168,76,.28);color:var(--accent);border:1px solid var(--accent)}
+.hand-ex{background:rgba(0,0,0,.22);border-radius:9px;padding:14px 18px;margin:8px 0}
+.hand-ex h4{color:var(--accent);font-size:.82rem;margin-bottom:10px;text-transform:uppercase;letter-spacing:1px}
+.discard-pile{display:flex;flex-wrap:wrap;gap:3px;min-height:75px;padding:8px;background:rgba(0,0,0,.14);border-radius:7px;margin:8px 0;border:1px dashed rgba(255,255,255,.12)}
+.cstep{background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.09);border-radius:9px;padding:13px 17px;margin:6px 0;display:flex;align-items:flex-start;gap:13px}
+.cstep.active{border-color:var(--accent);background:rgba(201,168,76,.07)}
+@keyframes pulse-gold{0%,100%{box-shadow:0 0 10px rgba(201,168,76,.3)}50%{box-shadow:0 0 28px rgba(201,168,76,.7)}}
+.win-hand{animation:pulse-gold 2s ease infinite;border-color:var(--accent)!important}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:rgba(0,0,0,.2)}
+::-webkit-scrollbar-thumb{background:rgba(201,168,76,.35);border-radius:3px}
+/* Hamburger button — hidden on desktop */
+#hamburger{display:none;position:fixed;top:10px;left:10px;z-index:150;background:var(--nav);border:1px solid rgba(201,168,76,.35);color:var(--accent);border-radius:9px;width:44px;height:44px;font-size:1.25rem;cursor:pointer;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
+/* Sidebar tap-away overlay — hidden on desktop */
+#sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.52);z-index:98}
+/* Touch optimisation for all tappable elements */
+button,.tile,.q-opt,.nav-item,.chat-fab{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* iPhone safe-area helpers */
+@supports(padding:max(0px)){
+  body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+}
+/* ── Mobile breakpoint ── */
+@media(max-width:768px){
+  /* Sidebar becomes a slide-in drawer */
+  #sidebar{transform:translateX(-100%);width:280px;transition:transform .28s cubic-bezier(.32,.72,0,1);box-shadow:4px 0 24px rgba(0,0,0,.55)}
+  #sidebar.mobile-open{transform:translateX(0)}
+  #sidebar-overlay.mobile-open{display:block}
+  #hamburger{display:flex}
+  /* Main content takes full width, with room for hamburger at top */
+  #main{margin-left:0;max-width:100vw;padding:66px 14px max(20px,env(safe-area-inset-bottom))}
+  /* Content adjustments */
+  .two-col{grid-template-columns:1fr}
+  .sec-title{font-size:1.35rem}
+  /* Tiles a touch smaller so grids don't overflow */
+  .tile{width:40px;height:54px;font-size:1.3rem}
+  .tile-grid{gap:5px}
+  /* Quiz options stack vertically — easier to tap */
+  .quiz-opts{grid-template-columns:1fr}
+  .q-opt{padding:14px 16px;font-size:.9rem}
+  /* Chat FAB above iPhone home indicator */
+  #chat-fab{bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px));right:14px;padding:12px 16px;font-size:.82rem}
+  /* Chat panel respects home indicator */
+  #chat-panel{height:88vh;max-height:88vh;padding-bottom:env(safe-area-inset-bottom)}
+  /* Card padding tighter on small screens */
+  .card{padding:14px 16px}
+  .hand-ex{padding:12px 14px}
+  /* Steps readable at mobile width */
+  .step-c p{font-size:.85rem}
+}
+
+/* ── Q&A Chat Panel ── */
+#chat-fab{position:fixed;bottom:24px;right:24px;z-index:200;background:var(--accent);color:#0d2b1a;border:none;border-radius:50px;padding:13px 20px;font-size:.88rem;font-weight:bold;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.45);display:flex;align-items:center;gap:8px;font-family:Georgia,serif;transition:transform .2s,box-shadow .2s}
+#chat-fab:hover{transform:translateY(-2px);box-shadow:0 6px 30px rgba(0,0,0,.5)}
+#chat-fab .fab-badge{position:absolute;top:-6px;right:-6px;width:18px;height:18px;background:#e74c3c;border-radius:50%;font-size:.62rem;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold}
+#chat-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:299;opacity:0;pointer-events:none;transition:opacity .3s}
+#chat-overlay.open{opacity:1;pointer-events:all}
+#chat-panel{position:fixed;bottom:0;right:0;z-index:300;width:420px;max-width:100vw;height:640px;max-height:92vh;background:#0a1f12;border:2px solid var(--accent);border-bottom:none;border-radius:16px 16px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .35s cubic-bezier(.32,.72,0,1);box-shadow:0 -6px 40px rgba(0,0,0,.6)}
+#chat-panel.open{transform:translateY(0)}
+@media(max-width:500px){#chat-panel{width:100vw;right:0;border-radius:20px 20px 0 0;height:82vh;max-height:82vh}}
+#chat-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(201,168,76,.25);flex-shrink:0}
+#chat-header h3{color:var(--accent);font-size:.95rem;display:flex;align-items:center;gap:8px}
+#chat-header h3 span{font-size:1.2rem}
+.chat-hdr-btns{display:flex;gap:6px}
+.chat-hdr-btns button{background:none;border:none;cursor:pointer;font-size:1rem;color:#888;padding:4px 8px;border-radius:5px;transition:color .2s,background .2s}
+.chat-hdr-btns button:hover{color:#fff;background:rgba(255,255,255,.08)}
+#chat-messages{flex:1;overflow-y:auto;padding:14px 14px 6px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+#chat-messages::-webkit-scrollbar{width:4px}
+#chat-messages::-webkit-scrollbar-thumb{background:rgba(201,168,76,.3);border-radius:2px}
+.msg{max-width:88%;line-height:1.6;font-size:.88rem;padding:10px 13px;border-radius:12px;word-break:break-word;animation:msgIn .2s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg-user{align-self:flex-end;background:rgba(201,168,76,.22);border:1px solid rgba(201,168,76,.35);color:#f0e6c8;border-radius:12px 12px 3px 12px}
+.msg-ai{align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#ddd;border-radius:12px 12px 12px 3px}
+.msg-ai strong{color:var(--accent)}
+.msg-system{align-self:center;background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.18);color:#999;font-size:.78rem;text-align:center;padding:7px 12px;border-radius:20px}
+.msg-typing{align-self:flex-start;padding:12px 16px}
+.typing-dots{display:flex;gap:4px}
+.typing-dots span{width:7px;height:7px;background:rgba(201,168,76,.6);border-radius:50%;animation:bounce .9s ease infinite}
+.typing-dots span:nth-child(2){animation-delay:.15s}
+.typing-dots span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+#chat-input-row{display:flex;align-items:flex-end;gap:6px;padding:10px 12px;border-top:1px solid rgba(255,255,255,.08);flex-shrink:0}
+#chat-input{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:9px 12px;color:#f0e6c8;font-family:Georgia,serif;font-size:.88rem;resize:none;max-height:100px;min-height:38px;line-height:1.5;outline:none;transition:border-color .2s}
+#chat-input:focus{border-color:rgba(201,168,76,.5)}
+#chat-input::placeholder{color:#666}
+#mic-btn{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+#mic-btn:hover{background:rgba(255,255,255,.13)}
+#mic-btn.listening{background:rgba(231,76,60,.2);border-color:#e74c3c;animation:pulse-mic .8s ease infinite}
+@keyframes pulse-mic{0%,100%{box-shadow:0 0 0 0 rgba(231,76,60,.4)}50%{box-shadow:0 0 0 6px rgba(231,76,60,0)}}
+#send-btn{width:40px;height:40px;border-radius:50%;border:none;background:var(--accent);color:#0d2b1a;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:bold;transition:all .2s}
+#send-btn:hover{background:#e0b85a;transform:scale(1.05)}
+#send-btn:disabled{background:rgba(201,168,76,.3);cursor:not-allowed;transform:none}
+#chat-settings-bar{border-top:1px solid rgba(255,255,255,.07);flex-shrink:0}
+#chat-settings-toggle{width:100%;background:none;border:none;cursor:pointer;color:#666;font-size:.75rem;padding:8px 14px;display:flex;align-items:center;gap:6px;font-family:Georgia,serif;transition:color .2s}
+#chat-settings-toggle:hover{color:#aaa}
+#chat-settings-body{padding:10px 14px 12px;display:none}
+#chat-settings-body.open{display:block}
+.settings-row{display:flex;gap:6px;align-items:center}
+#api-key-input{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:7px 10px;color:#f0e6c8;font-family:monospace;font-size:.78rem;outline:none}
+#api-key-input:focus{border-color:rgba(201,168,76,.4)}
+#api-key-input::placeholder{color:#555}
+.key-btn{padding:7px 12px;border-radius:6px;border:none;cursor:pointer;font-size:.75rem;font-family:Georgia,serif;transition:all .2s}
+.key-save{background:var(--accent);color:#0d2b1a;font-weight:bold}
+.key-save:hover{background:#e0b85a}
+.key-clear{background:rgba(231,76,60,.18);color:#e74c3c;border:1px solid rgba(231,76,60,.3)}
+.key-clear:hover{background:rgba(231,76,60,.3)}
+.settings-note{color:#666;font-size:.72rem;margin-top:6px;line-height:1.5}
+.settings-note a{color:var(--accent)}
+#api-status{font-size:.75rem;margin-top:6px;padding:5px 8px;border-radius:5px}
+#api-status.ok{background:rgba(39,174,96,.12);color:#6ddb8a;border:1px solid rgba(39,174,96,.25)}
+#api-status.err{background:rgba(231,76,60,.12);color:#e47070;border:1px solid rgba(231,76,60,.25)}
+#no-sr-note{display:none;color:#e07c3c;font-size:.75rem;padding:4px 8px;background:rgba(224,124,60,.1);border-radius:5px;margin-top:4px;border:1px solid rgba(224,124,60,.2)}
+#model-select option,#model-select optgroup{background:#0a1f12;color:#f0e6c8}
+#model-select:focus{border-color:rgba(201,168,76,.4)}
+</style>
+</head>
+<body>
+
+<!-- Hamburger + sidebar tap-away overlay (mobile only) -->
+<button id="hamburger" onclick="toggleSidebar()" aria-label="Open menu" aria-expanded="false">☰</button>
+<div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<nav id="sidebar">
+  <h1>🀄 Learn American<br>Mahjong</h1>
+  <div id="nav-menu"></div>
+</nav>
+
+<main id="main">
+  <div id="prog-bar"><div id="prog-fill" style="width:11%"></div></div>
+  <div id="sections-container"></div>
+</main>
+
+<script>
+// ── tile data ──────────────────────────────────────────────
+const BAM  = ['🀐','🀑','🀒','🀓','🀔','🀕','🀖','🀗','🀘'];
+const CRAK = ['🀇','🀈','🀉','🀊','🀋','🀌','🀍','🀎','🀏'];
+const DOT  = ['🀙','🀚','🀛','🀜','🀝','🀞','🀟','🀠','🀡'];
+const WIND = ['🀀','🀁','🀂','🀃'];
+const DRAG = ['🀄','🀅','🀆'];
+
+function tileClass(e){
+  if(BAM.includes(e)) return 'bam';
+  if(CRAK.includes(e)) return 'crak';
+  if(DOT.includes(e)) return 'dot';
+  if([...WIND,...DRAG].includes(e)) return 'honor';
+  if(e==='🌸') return 'flower';
+  if(e==='🃏') return 'joker';
+  return '';
+}
+
+function T(e,tip='',extra=''){
+  return `<div class="tile ${tileClass(e)} ${extra}">${e}${tip?`<div class="tile-tip">${tip}</div>`:''}</div>`;
+}
+
+// ── nav sections ───────────────────────────────────────────
+const SECTIONS = [
+  {title:'Welcome',icon:'🀄'},
+  {title:'The Tiles',icon:'🀙'},
+  {title:'The Card & Hands',icon:'📋'},
+  {title:'Setup & Dealing',icon:'🎲'},
+  {title:'The Charleston',icon:'↔️'},
+  {title:'Gameplay',icon:'▶️'},
+  {title:'Calling Tiles',icon:'📢'},
+  {title:'Winning',icon:'🏆'},
+  {title:'Practice Quiz',icon:'✏️'},
+];
+
+let curSec = 0;
+const done = new Set();
+
+// ── quiz data ──────────────────────────────────────────────
+const QUIZ = [
+  {q:"Which organization publishes the annual winning-hand card for American Mahjong?",
+   opts:["American Mah Jongg Association","National Mah Jongg League","US Mahjong Federation","International Mah Jongg Club"],
+   ans:1, exp:"The National Mah Jongg League (NMJL), founded in 1937, publishes a new card every year."},
+  {q:"How many tiles are in a standard American Mahjong set?",
+   opts:["136","144","148","152"],ans:3,
+   exp:"American Mahjong uses 152 tiles: 108 suited + 16 Winds + 12 Dragons + 8 Flowers + 8 Jokers."},
+  {q:"What makes American Mahjong unique compared to other versions?",
+   opts:["No flower tiles","Jokers + the annual NMJL card","5 players","Mandatory sequences (runs)"],
+   ans:1, exp:"American Mahjong uniquely uses 8 Joker tiles and requires hands from the annual NMJL card."},
+  {q:"During the Charleston, how many tiles do you pass each turn?",
+   opts:["1","2","3","4"],ans:2,
+   exp:"Every Charleston pass is exactly 3 tiles — no more, no less."},
+  {q:"What is the First Charleston passing order?",
+   opts:["Right → Across → Left","Left → Across → Right","Across → Left → Right","Left → Right → Across"],
+   ans:1, exp:"First Charleston: Left, Across, Right. Second Charleston reverses it: Right, Across, Left."},
+  {q:"In which situation can a Joker NOT be used?",
+   opts:["In a Kong (4 tiles)","In a Quint (5 tiles)","In a Pair (2 tiles)","In a Pung (3 tiles)"],
+   ans:2, exp:"Jokers cannot substitute in a Pair (only 2 tiles). They require a group of 3 or more."},
+  {q:"What is a 'Kong' in American Mahjong?",
+   opts:["2 identical tiles","3 identical tiles","4 identical tiles","5 identical tiles"],
+   ans:2, exp:"Pung=3, Kong=4, Quint=5, Sextet=6."},
+  {q:"How many tiles does East (the dealer) have after dealing?",
+   opts:["12","13","14","15"],ans:2,
+   exp:"East draws 2 extra tiles during dealing, giving 14 total. All others have 13."},
+  {q:"If you win without any Jokers, what bonus do you receive?",
+   opts:["No bonus","Half price","Double payment","Triple payment"],
+   ans:2, exp:"A Joker-free winning hand pays double — all three opponents pay twice the listed value."},
+  {q:"What happens if you declare Mah Jongg but your hand is wrong?",
+   opts:["Nothing, keep playing","Pay each player the top hand value","Draw 3 penalty tiles","The game ends"],
+   ans:1, exp:"False Mah Jongg: you pay each player the top hand value and are out for the rest of the hand."},
+  {q:"Which direction does play rotate?",
+   opts:["Clockwise","Counterclockwise","Alternates","Whoever discarded last"],
+   ans:0, exp:"Play goes clockwise — East → South → West → North → East."},
+  {q:"Can you call a discard to complete a Pair?",
+   opts:["Yes, always","Yes, but only from the right","No — Pairs cannot be called","Only if it's your last tile"],
+   ans:2, exp:"You cannot call a discard to complete a Pair. Calls are only allowed for groups of 3+ or for Mah Jongg."},
+];
+
+let qIdx=0, qScore=0;
+
+// ── section builders ───────────────────────────────────────
+function navBtns(i){
+  const prev = i>0 ? `<button class="btn btn-secondary" onclick="goTo(${i-1})">← Previous</button>` : '<div></div>';
+  const next = i<SECTIONS.length-1
+    ? `<button class="btn btn-primary" onclick="goTo(${i+1})">Next: ${SECTIONS[i+1].title} →</button>`
+    : `<button class="btn btn-green" onclick="showComplete()">🏆 You're Ready to Play!</button>`;
+  return `<div class="nav-btns">${prev}${next}</div>`;
+}
+
+function secHeader(n,title,sub){
+  return `<div class="sec-tag">Lesson ${n} of ${SECTIONS.length}</div><h1 class="sec-title">${title}</h1><p class="sec-sub">${sub}</p>`;
+}
+
+// Section 0 — Intro
+function s0(){return `
+${secHeader(1,'Welcome to American Mahjong','The beloved tile game with a uniquely American twist')}
+<div class="card" style="background:linear-gradient(135deg,rgba(201,168,76,.12),rgba(39,174,96,.08));border-color:rgba(201,168,76,.35)">
+  <div style="display:flex;align-items:flex-start;gap:18px">
+    <span style="font-size:2.8rem">🀄</span>
+    <div>
+      <h3 style="margin-bottom:8px">What is American Mahjong?</h3>
+      <p>American Mahjong (also spelled Mah Jongg) is a tile game for 4 players governed by the <strong style="color:var(--accent)">National Mah Jongg League (NMJL)</strong>, which publishes an annual card of winning hands. It evolved from Chinese Mahjong in the 1920s and became hugely popular across the U.S.</p>
+    </div>
+  </div>
+</div>
+<div class="two-col">
+  <div class="card"><h3>🎯 The Goal</h3><p>Be the first to complete a specific winning hand from the NMJL card. Draw and discard tiles each turn, building your hand while blocking others.</p></div>
+  <div class="card"><h3>👥 Players</h3><p>4 players seated as East, South, West, North. East is the dealer and goes first. The dealer role rotates counterclockwise each hand.</p></div>
+</div>
+<div class="card">
+  <h3>🌟 What Makes It Uniquely American</h3>
+  <ul>
+    <li><strong style="color:#fff">Jokers</strong> — 8 special tiles that substitute for any tile in a group of 3+</li>
+    <li><strong style="color:#fff">The Card</strong> — You must match one of the hands listed on the annual NMJL card</li>
+    <li><strong style="color:#fff">The Charleston</strong> — A ritual tile-passing ceremony before play begins (unique to American Mahjong)</li>
+    <li><strong style="color:#fff">152 tiles</strong> — More than Chinese Mahjong (144), adding Flowers and Jokers</li>
+    <li><strong style="color:#fff">Groups, not runs</strong> — Winning hands use pairs, pungs, kongs, quints — not sequential runs</li>
+  </ul>
+</div>
+<div class="two-col">
+  <div class="card"><h3>⏱️ Game Length</h3><ul><li>Single hand: 10–20 min</li><li>Full session: 8–16 hands</li><li>Typical stakes: $0.25–$1 per player</li><li>Joker-free wins pay double!</li></ul></div>
+  <div class="card"><h3>📦 What You Need</h3><ul><li>A 152-tile American Mahjong set</li><li>A current NMJL card (one per player)</li><li>4 tile racks</li><li>2 dice</li></ul></div>
+</div>
+<div class="info-box tip"><strong>💡 Don't be intimidated!</strong><p>Most beginners feel comfortable after 2–3 games. Follow this tutorial step by step and you'll be ready to play!</p></div>
+`;}
+
+// Section 1 — Tiles
+function s1(){
+  function tileGroup(label,cls,tiles,desc){
+    return `<div style="margin-bottom:22px">
+      <div style="font-size:.78rem;text-transform:uppercase;letter-spacing:2px;color:${cls==='bam'?'#4dab72':cls==='crak'?'#e74c3c':cls==='dot'?'#5dade2':cls==='honor'?'#af7ac5':'#f39c12'};margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,.09)">${label}</div>
+      <p style="color:#888;font-size:.82rem;margin-bottom:10px">${desc}</p>
+      <div class="tile-grid">${tiles}</div>
+    </div>`;
+  }
+  const bamTiles  = BAM.map((e,i)=>`<div style="text-align:center">${T(e,'bam',`${i+1} Bam`)}<div class="tile-label">${i+1} Bam</div></div>`).join('');
+  const crakTiles = CRAK.map((e,i)=>`<div style="text-align:center">${T(e,'crak',`${i+1} Crak`)}<div class="tile-label">${i+1} Crak</div></div>`).join('');
+  const dotTiles  = DOT.map((e,i)=>`<div style="text-align:center">${T(e,'dot',`${i+1} Dot`)}<div class="tile-label">${i+1} Dot</div></div>`).join('');
+  const windNames = ['East Wind','South Wind','West Wind','North Wind'];
+  const windTiles = WIND.map((e,i)=>`<div style="text-align:center">${T(e,'honor',windNames[i])}<div class="tile-label">${['E','S','W','N'][i]} Wind</div></div>`).join('');
+  const dragNames = ['Red Dragon','Green Dragon','White Dragon (Soap)'];
+  const dragTiles = DRAG.map((e,i)=>`<div style="text-align:center">${T(e,'honor',dragNames[i])}<div class="tile-label">${['Red','Green','White'][i]}</div></div>`).join('');
+  const florTiles = [1,2,3,4,1,2,3,4].map(n=>`<div style="text-align:center">${T('🌸','flower',`Flower ${n}`)}<div class="tile-label">Flower ${n}</div></div>`).join('');
+  const jokrTiles = [1,2,3,4,5,6,7,8].map(()=>`<div style="text-align:center">${T('🃏','joker','Joker — substitutes any tile in a group of 3+!')}<div class="tile-label">Joker</div></div>`).join('');
+
+  return `
+${secHeader(2,'The 152 Tiles','Hover over any tile to see its name')}
+<div class="card" style="margin-bottom:20px"><h3>🧩 Tile Summary</h3>
+<p>American Mahjong uses <strong style="color:#fff">152 tiles</strong>: 36 Bam + 36 Crak + 36 Dot + 16 Winds + 12 Dragons + 8 Flowers + 8 Jokers.</p></div>
+${tileGroup('🎋 Bamboo (Bam) — 36 tiles','bam',bamTiles,'Numbers 1–9, four of each. The 1-Bam often shows a peacock or bird.')}
+${tileGroup('🔴 Characters (Crak) — 36 tiles','crak',crakTiles,'Numbers 1–9, four of each. Features Chinese characters with a red border.')}
+${tileGroup('🔵 Circles (Dot) — 36 tiles','dot',dotTiles,'Numbers 1–9, four of each. Displays patterns of colored circles.')}
+${tileGroup('🧭 Winds — 16 tiles','honor',windTiles,'East, South, West, North — four of each. Used in many hands on the card.')}
+${tileGroup('🐉 Dragons — 12 tiles','honor',dragTiles,'Red (Zhong), Green (Fa), White/Soap (Bak) — four of each.')}
+${tileGroup('🌸 Flowers — 8 tiles','flower',florTiles,'Numbered 1–4 in two identical sets. Appear in many NMJL hands.')}
+${tileGroup('🃏 Jokers — 8 tiles','special',jokrTiles,'The most powerful tiles! A Joker substitutes for any tile in a group of 3+.')}
+<div class="info-box warn"><strong>⚠️ Joker Rule:</strong><p>Jokers can only be used in groups of <strong style="color:#fff">3 or more</strong> identical tiles. They cannot be used in a Pair. You can also <strong style="color:#fff">exchange</strong> a Joker from an opponent's exposed set if you hold the exact tile it represents.</p></div>
+`;}
+
+// Section 2 — Card
+function s2(){return `
+${secHeader(3,'The Card & Winning Hands','Your roadmap to victory')}
+<div class="card" style="background:linear-gradient(135deg,rgba(201,168,76,.12),rgba(39,174,96,.08));border-color:rgba(201,168,76,.35)">
+  <div style="display:flex;gap:16px;align-items:flex-start"><span style="font-size:2.5rem">📋</span>
+  <div><h3>The NMJL Card</h3><p>Every year the National Mah Jongg League publishes a new card listing all legal winning hands. You <em>must</em> match one of these hands exactly to win — and only your tiles can tell you which one you're chasing. Cards cost about $9 and are available at <strong style="color:var(--accent)">nationalmahjonggleague.org</strong>.</p></div></div>
+</div>
+<div class="card"><h3>📖 How to Read the Card</h3>
+  <ul><li><strong style="color:#fff">Tile notation</strong> — e.g., "333 444 5555" = pung of 3s + pung of 4s + kong of 5s</li>
+  <li><strong style="color:#fff">Value</strong> — how much the hand pays (25¢, 50¢, 75¢, $1 in typical games)</li>
+  <li><strong style="color:#fff">Color coded</strong> — same-color = one suit only; mixed-color = any suit</li>
+  <li><strong style="color:#fff">C = Concealed</strong> — must be completed without calling discards</li></ul>
+</div>
+<h3 style="color:var(--accent);margin:20px 0 12px;font-size:1rem;text-transform:uppercase;letter-spacing:1px">Group Types</h3>
+<div class="two-col">
+  <div class="hand-ex"><h4>Pair — 2 tiles</h4>
+    <div style="display:flex;gap:4px;margin-bottom:8px">${T(BAM[4],'bam')}${T(BAM[4],'bam')}</div>
+    <p style="color:#888;font-size:.82rem">Two identical tiles. Every hand has exactly one pair (the "eyes"), except all-pairs hands.</p>
+  </div>
+  <div class="hand-ex"><h4>Pung — 3 tiles <span class="badge pung">PUNG</span></h4>
+    <div style="display:flex;gap:4px;margin-bottom:8px">${T(CRAK[2],'crak')}${T(CRAK[2],'crak')}${T(CRAK[2],'crak')}</div>
+    <p style="color:#888;font-size:.82rem">Three identical tiles. Jokers can fill a slot.</p>
+  </div>
+  <div class="hand-ex"><h4>Kong — 4 tiles <span class="badge kong">KONG</span></h4>
+    <div style="display:flex;gap:4px;margin-bottom:8px">${T(DOT[6],'dot')}${T(DOT[6],'dot')}${T(DOT[6],'dot')}${T(DOT[6],'dot')}</div>
+    <p style="color:#888;font-size:.82rem">Four identical tiles. Very common on the card.</p>
+  </div>
+  <div class="hand-ex"><h4>Quint — 5 tiles <span class="badge quint">QUINT</span></h4>
+    <div style="display:flex;gap:4px;margin-bottom:8px">${T(BAM[1],'bam')}${T(BAM[1],'bam')}${T(BAM[1],'bam')}${T(BAM[1],'bam')}${T('🃏','joker')}</div>
+    <p style="color:#888;font-size:.82rem">5 identical tiles — always needs Jokers (only 4 of each tile exist).</p>
+  </div>
+</div>
+<div class="hand-ex"><h4>Sextet — 6 tiles</h4>
+  <div style="display:flex;gap:4px;margin-bottom:8px">${T(WIND[0],'honor')}${T(WIND[0],'honor')}${T(WIND[0],'honor')}${T(WIND[0],'honor')}${T('🃏','joker')}${T('🃏','joker')}</div>
+  <p style="color:#888;font-size:.82rem">6 identical tiles — needs 2+ Jokers. High-value prestige hands use sextets.</p>
+</div>
+<h3 style="color:var(--accent);margin:22px 0 12px;font-size:1rem;text-transform:uppercase;letter-spacing:1px">Example Hand</h3>
+<div class="card win-hand">
+  <h3>🏆 Sample: Pung + Pung + Kong + Pair (Single Suit)</h3>
+  <div style="display:flex;gap:5px;flex-wrap:wrap;margin:12px 0">
+    ${T(BAM[2],'bam')}${T(BAM[2],'bam')}${T(BAM[2],'bam')}
+    <div style="width:6px"></div>
+    ${T(BAM[4],'bam')}${T(BAM[4],'bam')}${T(BAM[4],'bam')}
+    <div style="width:6px"></div>
+    ${T(BAM[6],'bam')}${T(BAM[6],'bam')}${T(BAM[6],'bam')}${T(BAM[6],'bam')}
+    <div style="width:6px"></div>
+    ${T('🌸','flower')}${T('🌸','flower')}
+  </div>
+  <p style="color:#888;font-size:.85rem">Pung of 3-Bam + Pung of 5-Bam + Kong of 7-Bam + Pair of Flowers = 14 tiles = Mah Jongg!</p>
+</div>
+<div class="info-box"><strong>📌 Key Rules</strong><ul>
+  <li>Commit to one hand — but you can change targets at any time</li>
+  <li>You hold 13 tiles (East holds 14 on their first turn)</li>
+  <li>Keep the card private! Don't reveal which hand you're building</li>
+</ul></div>
+`;}
+
+// Section 3 — Setup
+function s3(){return `
+${secHeader(4,'Setup & Dealing','Getting the game ready')}
+<div class="two-col">
+  <div class="card"><h3>🎲 Choosing East (Dealer)</h3><ul>
+    <li>Roll 2 dice</li><li>Count clockwise that many seats starting from East</li>
+    <li>That player becomes East</li><li>After each hand, East rotates counterclockwise</li>
+  </ul></div>
+  <div class="card"><h3>🧱 Building the Wall</h3><ul>
+    <li>Shuffle all 152 tiles face-down</li>
+    <li>Each player builds a row 19 tiles wide, 2 tiles high</li>
+    <li>Push rows together to form a hollow square "wall"</li>
+    <li>Each side belongs to one player</li>
+  </ul></div>
+</div>
+<div class="card"><h3>📐 Seating</h3>
+  <div style="display:flex;justify-content:center;margin:16px 0">
+    <div style="position:relative;width:240px;height:200px;background:rgba(0,0,0,.25);border-radius:10px;border:1px solid rgba(255,255,255,.1)">
+      <div style="position:absolute;top:12px;left:50%;transform:translateX(-50%);color:var(--accent);font-weight:bold;font-size:.9rem">NORTH</div>
+      <div style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--accent);font-weight:bold;font-size:.9rem">WEST</div>
+      <div style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--accent);font-weight:bold;font-size:.9rem">EAST</div>
+      <div style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);color:var(--accent);font-weight:bold;font-size:.9rem">SOUTH</div>
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#444;font-size:.72rem">CENTER</div>
+    </div>
+  </div>
+  <p style="color:#bbb;text-align:center;font-size:.88rem">Winds rotate counterclockwise each new game.</p>
+</div>
+<div class="card"><h3>🃏 Dealing the Tiles</h3>
+  <div class="step"><div class="step-n">1</div><div class="step-c"><strong>Break the Wall</strong><p>East rolls dice. Count from the right end of East's wall. Break at that point — tiles to the right become the dead wall (used for replacement draws).</p></div></div>
+  <div class="step"><div class="step-n">2</div><div class="step-c"><strong>Draw 4 at a Time</strong><p>Starting with East, each player takes 4 tiles at a time going clockwise, for 3 rounds = 12 tiles each.</p></div></div>
+  <div class="step"><div class="step-n">3</div><div class="step-c"><strong>Final Draw</strong><p>East draws 2 more tiles (total 14). South, West, and North each draw 1 more (total 13 each).</p></div></div>
+  <div class="step"><div class="step-n">4</div><div class="step-c"><strong>Rack Your Tiles</strong><p>Place tiles on your rack facing you. Study them and look at the NMJL card for potential hands to build!</p></div></div>
+</div>
+<div class="card"><h3>🏷️ Sample Starting Rack</h3>
+  <div class="tile-rack">
+    ${T(BAM[1],'bam')}${T(BAM[3],'bam')}${T(BAM[3],'bam')}
+    ${T(CRAK[4],'crak')}${T(CRAK[6],'crak')}${T(CRAK[6],'crak')}
+    ${T(DOT[2],'dot')}${T(DOT[2],'dot')}${T(DOT[5],'dot')}
+    ${T(WIND[0],'honor')}${T(WIND[0],'honor')}
+    ${T(DRAG[1],'honor')}${T('🃏','joker')}
+  </div>
+  <p style="color:#888;font-size:.82rem;margin-top:8px">13 tiles. Spot patterns, check the card, pick a target hand — then Charleston!</p>
+</div>
+<div class="info-box tip"><strong>💡 Tip:</strong><p>Sort your tiles by suit. Look for clusters of 2–3 matching tiles. Identify 2–3 possible hands you could build and pick your primary target.</p></div>
+`;}
+
+// Section 4 — Charleston
+function s4(){return `
+${secHeader(5,'The Charleston','The tile-passing ritual that makes American Mahjong unique')}
+<div class="card" style="background:linear-gradient(135deg,rgba(201,168,76,.12),rgba(39,174,96,.08));border-color:rgba(201,168,76,.35)">
+  <div style="display:flex;gap:16px"><span style="font-size:2.5rem">↔️</span>
+  <div><h3>What is the Charleston?</h3><p>Before play begins, players pass unwanted tiles to neighbors in a structured ceremony. This improves everyone's hand and is one of the most fun and social parts of the game!</p></div></div>
+</div>
+<div class="card"><h3>📜 First Charleston (Mandatory — always happens)</h3>
+  <div style="margin-top:12px">
+    <div class="cstep active"><span style="font-size:1.4rem;min-width:36px">⬅️</span><div><strong style="color:#fff">Pass 3 LEFT</strong><p style="color:#aaa;font-size:.85rem;margin-top:3px">All players simultaneously pass exactly 3 tiles face-down to the player on their left. Choose tiles you don't want!</p></div></div>
+    <div class="cstep"><span style="font-size:1.4rem;min-width:36px">↕️</span><div><strong style="color:#fff">Pass 3 ACROSS</strong><p style="color:#aaa;font-size:.85rem;margin-top:3px">Pass 3 tiles to the player directly across. You may "blind pass" — pass some tiles received from the left without looking.</p></div></div>
+    <div class="cstep"><span style="font-size:1.4rem;min-width:36px">➡️</span><div><strong style="color:#fff">Pass 3 RIGHT</strong><p style="color:#aaa;font-size:.85rem;margin-top:3px">First Charleston complete! You may again blind pass some tiles received from across.</p></div></div>
+  </div>
+</div>
+<div class="card"><h3>📜 Second Charleston (Optional — any player can call "stop")</h3>
+  <div style="margin-top:12px">
+    <div class="cstep"><span style="font-size:1.4rem;min-width:36px">➡️</span><div><strong style="color:#fff">Pass 3 RIGHT</strong><p style="color:#aaa;font-size:.85rem;margin-top:3px">Second Charleston reverses direction. Starts by passing right.</p></div></div>
+    <div class="cstep"><span style="font-size:1.4rem;min-width:36px">↕️</span><div><strong style="color:#fff">Pass 3 ACROSS</strong></div></div>
+    <div class="cstep"><span style="font-size:1.4rem;min-width:36px">⬅️</span><div><strong style="color:#fff">Pass 3 LEFT</strong></div></div>
+  </div>
+</div>
+<div class="card"><h3>🤝 The Courtesy (Optional)</h3>
+  <p style="color:#bbb">After all Charlestons, you may offer a "courtesy" exchange of 1–3 tiles with the player across. Both agree and pass the same number simultaneously.</p>
+</div>
+
+<h3 style="color:var(--accent);margin:22px 0 12px">Interactive Charleston Demo</h3>
+<div style="background:rgba(0,0,0,.2);border-radius:10px;padding:20px">
+  <div style="text-align:center;margin-bottom:14px">
+    <span style="color:#999;font-size:.88rem">Step: </span>
+    <span id="c-label" style="color:var(--accent);font-weight:bold">Ready to start</span>
+  </div>
+  <div style="position:relative;height:270px;background:rgba(0,0,0,.18);border-radius:9px;border:1px solid rgba(255,255,255,.09)">
+    <div style="position:absolute;top:14px;left:50%;transform:translateX(-50%);text-align:center">
+      <div style="color:#999;font-size:.72rem;margin-bottom:4px">NORTH</div>
+      <div style="display:flex;gap:2px">${Array(7).fill().map(()=>`<div style="width:20px;height:28px;background:var(--tile-bg);border:1px solid var(--tile-border);border-radius:3px;font-size:.6rem;display:flex;align-items:center;justify-content:center;color:#333">🀙</div>`).join('')}</div>
+    </div>
+    <div style="position:absolute;bottom:14px;left:50%;transform:translateX(-50%);text-align:center">
+      <div style="display:flex;gap:2px;margin-bottom:4px">${Array(7).fill().map(()=>`<div style="width:20px;height:28px;background:var(--tile-bg);border:1px solid var(--tile-border);border-radius:3px;font-size:.6rem;display:flex;align-items:center;justify-content:center;color:#333">🀐</div>`).join('')}</div>
+      <div style="color:var(--accent);font-size:.72rem;font-weight:bold">YOU (SOUTH)</div>
+    </div>
+    <div style="position:absolute;left:12px;top:50%;transform:translateY(-50%);text-align:center">
+      <div style="color:#999;font-size:.72rem;margin-bottom:4px">WEST</div>
+      <div style="display:flex;flex-direction:column;gap:2px">${Array(4).fill().map(()=>`<div style="width:20px;height:28px;background:var(--tile-bg);border:1px solid var(--tile-border);border-radius:3px;font-size:.6rem;display:flex;align-items:center;justify-content:center;color:#333">🀇</div>`).join('')}</div>
+    </div>
+    <div style="position:absolute;right:12px;top:50%;transform:translateY(-50%);text-align:center">
+      <div style="color:#999;font-size:.72rem;margin-bottom:4px">EAST</div>
+      <div style="display:flex;flex-direction:column;gap:2px">${Array(4).fill().map(()=>`<div style="width:20px;height:28px;background:var(--tile-bg);border:1px solid var(--tile-border);border-radius:3px;font-size:.6rem;display:flex;align-items:center;justify-content:center;color:#333">🀅</div>`).join('')}</div>
+    </div>
+    <div id="c-arrow" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:2.8rem;opacity:0;transition:opacity .4s,font-size .3s">→</div>
+  </div>
+  <div style="text-align:center;margin-top:14px">
+    <button class="btn btn-primary" onclick="nextCStep()" id="c-btn">▶ Start Charleston</button>
+  </div>
+  <div id="c-desc" style="text-align:center;color:#888;font-size:.84rem;margin-top:10px;min-height:36px"></div>
+</div>
+
+<div class="info-box" style="margin-top:18px"><strong>🎯 Strategy:</strong><p>Pass tiles that don't fit your target hand. Never pass Jokers! Watch what others pass for clues about what they're building.</p></div>
+`;}
+
+// Section 5 — Gameplay
+function s5(){return `
+${secHeader(6,'Gameplay','How a turn works')}
+<div class="card"><h3>🔄 Turn Structure</h3>
+  <div class="step"><div class="step-n">1</div><div class="step-c"><strong>East goes first</strong><p>East already has 14 tiles. They discard one tile face-up in the center, announcing it aloud: "Four Bam!" "Green Dragon!" etc.</p></div></div>
+  <div class="step"><div class="step-n">2</div><div class="step-c"><strong>Claiming the discard</strong><p>Any player can call the discarded tile to complete a group in their hand. There is a brief pause — first valid call wins. (More on calls in the next section.)</p></div></div>
+  <div class="step"><div class="step-n">3</div><div class="step-c"><strong>Drawing from the wall</strong><p>If no one claims it, the next player clockwise draws the next tile from the wall.</p></div></div>
+  <div class="step"><div class="step-n">4</div><div class="step-c"><strong>Discard</strong><p>After drawing or calling, you have 14 tiles. Discard one, announce it aloud. Play continues clockwise.</p></div></div>
+</div>
+
+<h3 style="color:var(--accent);margin:22px 0 12px">Interactive Turn Simulator</h3>
+<div id="game-board" style="background:rgba(0,0,0,.2);border-radius:10px;padding:18px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <span style="color:#999;font-size:.84rem">Wall tiles: <strong id="wall-ct" style="color:var(--accent)">72</strong></span>
+    <span style="color:#999;font-size:.84rem">Turn: <strong id="turn-lbl" style="color:#fff">Your Turn (South)</strong></span>
+  </div>
+  <div style="margin-bottom:12px">
+    <div style="color:#777;font-size:.72rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Discard Pile</div>
+    <div id="discard-pile" class="discard-pile"><span style="color:#444;font-size:.82rem;align-self:center">No discards yet</span></div>
+  </div>
+  <div>
+    <div style="color:#777;font-size:.72rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Your Rack — click a tile to discard it</div>
+    <div id="player-rack" class="tile-rack"></div>
+  </div>
+  <div id="game-msg" style="text-align:center;color:#999;font-size:.88rem;padding:10px;min-height:36px;background:rgba(0,0,0,.18);border-radius:6px;margin-top:12px">Draw a tile to begin your turn.</div>
+  <div style="text-align:center;margin-top:12px;display:flex;gap:10px;justify-content:center">
+    <button class="btn btn-primary" onclick="drawTile()" id="draw-btn">Draw from Wall</button>
+    <button class="btn btn-secondary" onclick="resetGame()">Reset</button>
+  </div>
+</div>
+
+<div class="two-col" style="margin-top:16px">
+  <div class="card"><h3>🏁 End Conditions</h3><ul>
+    <li>A player declares <strong style="color:#fff">Mah Jongg!</strong> — they win</li>
+    <li>Wall runs out — <strong style="color:#fff">wall game</strong>, no winner, no payments</li>
+  </ul></div>
+  <div class="card"><h3>🚫 Always Remember</h3><ul>
+    <li>Announce all discards aloud</li>
+    <li>You cannot take back a discard</li>
+    <li>Keep your rack hidden</li>
+    <li>You cannot look at wall tiles</li>
+  </ul></div>
+</div>
+`;}
+
+// Section 6 — Calling
+function s6(){return `
+${secHeader(7,'Calling Tiles','How to grab another player\'s discard')}
+<div class="card" style="background:linear-gradient(135deg,rgba(201,168,76,.12),rgba(39,174,96,.08));border-color:rgba(201,168,76,.35)">
+  <div style="display:flex;gap:16px"><span style="font-size:2.5rem">📢</span>
+  <div><h3>What is a Call?</h3><p>When any player discards a tile you need, you can claim it — but only if you have at least 2 matching tiles in hand AND you're using it to complete a valid group for your target hand on the card.</p></div></div>
+</div>
+<div class="two-col">
+  <div class="card"><h3><span class="badge pung">PUNG</span> — 3 identical</h3>
+    <div style="display:flex;gap:4px;margin:10px 0;align-items:center">
+      ${T(BAM[5],'bam')}${T(BAM[5],'bam')}
+      <span style="color:#999;font-size:1.3rem;margin:0 6px">+</span>
+      ${T(BAM[5],'bam')}
+      <span style="color:#999;font-size:1rem;margin:0 6px">=</span>
+      <span style="color:#4dab72;font-weight:bold">PUNG!</span>
+    </div>
+    <p style="color:#bbb;font-size:.85rem">Have 2 in hand + discard = Pung</p>
+  </div>
+  <div class="card"><h3><span class="badge kong">KONG</span> — 4 identical</h3>
+    <div style="display:flex;gap:4px;margin:10px 0;align-items:center;flex-wrap:wrap">
+      ${T(CRAK[3],'crak')}${T(CRAK[3],'crak')}${T(CRAK[3],'crak')}
+      <span style="color:#999;font-size:1.3rem;margin:0 4px">+</span>
+      ${T(CRAK[3],'crak')}
+      <span style="color:#999;font-size:1rem;margin:0 4px">=</span>
+      <span style="color:#5dade2;font-weight:bold">KONG!</span>
+    </div>
+    <p style="color:#bbb;font-size:.85rem">Have 3 in hand + discard = Kong</p>
+  </div>
+</div>
+<div class="card"><h3>📢 Making a Call — Step by Step</h3>
+  <div class="step"><div class="step-n">1</div><div class="step-c"><strong>Say it immediately</strong><p>Call "Pung!", "Kong!", "Quint!", or "Mah Jongg!" before the next player draws. You must be fast!</p></div></div>
+  <div class="step"><div class="step-n">2</div><div class="step-c"><strong>Expose your tiles</strong><p>Show the completed group face-up on the right side of your rack. It stays exposed for the rest of the game.</p></div></div>
+  <div class="step"><div class="step-n">3</div><div class="step-c"><strong>Discard one tile</strong><p>After calling (except for Mah Jongg), discard one tile from your hand. You cannot discard the tile you just called.</p></div></div>
+</div>
+<div class="card"><h3>⚠️ Important Call Rules</h3><ul>
+  <li><strong style="color:#fff">Priority:</strong> Mah Jongg beats everything. For other calls, the player closest clockwise to the discarder wins ties.</li>
+  <li><strong style="color:#fff">Must fit your hand:</strong> You can only call a tile if it completes a group needed for your target hand on the card.</li>
+  <li><strong style="color:#fff">Joker exchange:</strong> If an opponent has an exposed group with a Joker, you can replace that Joker with the real tile it represents — taking the Joker for yourself.</li>
+  <li><strong style="color:#fff">No pair calls:</strong> You cannot call a discard to make a Pair. Only groups of 3+.</li>
+  <li><strong style="color:#fff">Any player:</strong> You can call Mah Jongg off any player's discard, regardless of whose turn it is.</li>
+</ul></div>
+
+<h3 style="color:var(--accent);margin:22px 0 12px">Practice: Should You Call?</h3>
+<div id="call-q-area" class="quiz-q">
+  <h3 id="cq-text" style="line-height:1.5">Loading...</h3>
+  <div id="cq-tiles" style="margin:12px 0;font-size:1.3rem;background:rgba(0,0,0,.2);padding:10px;border-radius:6px"></div>
+  <p id="cq-ctx" style="color:#888;font-size:.84rem;margin-bottom:14px"></p>
+  <div class="quiz-opts" id="cq-opts"></div>
+  <div id="cq-fb" class="q-fb"></div>
+  <button class="btn btn-secondary" id="cq-next" onclick="nextCQ()" style="margin-top:12px;display:none">Next →</button>
+</div>
+`;}
+
+// Section 7 — Winning
+function s7(){return `
+${secHeader(8,'Winning: Mah Jongg!','How to declare victory and collect your winnings')}
+<div class="card" style="background:linear-gradient(135deg,rgba(201,168,76,.14),rgba(39,174,96,.08));border-color:rgba(201,168,76,.35)">
+  <div style="display:flex;gap:16px"><span style="font-size:2.5rem">🏆</span>
+  <div><h3>Declaring Mah Jongg</h3><p>You win when your 14 tiles exactly match one of the hands on the NMJL card. You can complete the hand by drawing from the wall OR by calling another player's discard.</p></div></div>
+</div>
+<div class="card"><h3>📣 How to Declare</h3>
+  <div class="step"><div class="step-n">1</div><div class="step-c"><strong>Say "Mah Jongg!"</strong><p>Announce it clearly as soon as you complete your hand — before the next discard happens.</p></div></div>
+  <div class="step"><div class="step-n">2</div><div class="step-c"><strong>Show your hand</strong><p>Reveal all 14 tiles face-up and point to the matching hand on the NMJL card.</p></div></div>
+  <div class="step"><div class="step-n">3</div><div class="step-c"><strong>Verification</strong><p>All players confirm the hand matches the card exactly.</p></div></div>
+  <div class="step"><div class="step-n">4</div><div class="step-c"><strong>Collect payment</strong><p>All 3 opponents pay you the hand's listed value.</p></div></div>
+</div>
+<div class="two-col">
+  <div class="card"><h3>🃏 Joker-Free Bonus</h3><p>Win without any Jokers = <strong style="color:#fff">double payment</strong> from all three opponents.</p></div>
+  <div class="card"><h3>🤫 Self-Draw Bonus</h3><p>Complete the hand by drawing from the wall (not calling a discard) = <strong style="color:#fff">double payment</strong>.</p></div>
+</div>
+<div class="two-col">
+  <div class="card"><h3>🌸 Singles & Pairs</h3><p>Special high-value hands on the card. Always concealed (no calling), always pay more. Worth the challenge!</p></div>
+  <div class="card"><h3>💀 False Mah Jongg</h3><p>Declare incorrectly = pay each player the top hand value. The game continues without you.</p></div>
+</div>
+<div class="card win-hand">
+  <h3>🏆 Example Winning Hand</h3>
+  <div style="display:flex;gap:5px;flex-wrap:wrap;margin:12px 0">
+    ${T(BAM[2],'bam')}${T(BAM[2],'bam')}${T(BAM[2],'bam')}
+    <div style="width:6px"></div>
+    ${T(BAM[3],'bam')}${T(BAM[3],'bam')}${T(BAM[3],'bam')}
+    <div style="width:6px"></div>
+    ${T(BAM[4],'bam')}${T(BAM[4],'bam')}${T(BAM[4],'bam')}${T(BAM[4],'bam')}
+    <div style="width:6px"></div>
+    ${T('🌸','flower')}${T('🌸','flower')}
+  </div>
+  <p style="color:#888;font-size:.85rem">Pung 3-Bam + Pung 4-Bam + Kong 5-Bam + Pair Flowers = <strong style="color:var(--accent)">Mah Jongg!</strong></p>
+</div>
+<div class="info-box tip"><strong>🏆 Winning Strategy</strong><ul>
+  <li>Aim for hands with multiple completion paths (flexible)</li>
+  <li>Watch the discard pile — "dead tiles" (all 4 discarded) can never complete your hand</li>
+  <li>If opponents are discarding tiles you need, switch target hands early</li>
+  <li>Defensive play: avoid discarding tiles that clearly help a neighbor</li>
+  <li>Hold Jokers until you need them for quints — they're most valuable late</li>
+</ul></div>
+`;}
+
+// Section 8 — Practice Quiz
+function s8(){return `
+${secHeader(9,'Practice Quiz','Test your American Mahjong knowledge')}
+<div id="quiz-wrap">
+  <div id="q-prog-bar" style="height:4px;background:rgba(255,255,255,.1);border-radius:2px;margin-bottom:18px">
+    <div id="q-prog-fill" style="height:100%;background:var(--accent);border-radius:2px;width:0%;transition:width .4s"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-bottom:16px">
+    <span style="color:#888;font-size:.84rem">Question <span id="q-num">1</span> of ${QUIZ.length}</span>
+    <span style="color:#888;font-size:.84rem">Score: <span id="q-score" style="color:var(--accent);font-weight:bold">0</span></span>
+  </div>
+  <div id="q-area"></div>
+</div>
+<div id="quiz-result" style="display:none;text-align:center;padding:40px 20px">
+  <div id="r-emoji" style="font-size:3.5rem;margin-bottom:14px">🎉</div>
+  <h2 id="r-title" style="color:#fff;font-size:1.8rem;margin-bottom:10px"></h2>
+  <p id="r-msg" style="color:#bbb;margin-bottom:20px"></p>
+  <div style="display:inline-block;background:rgba(201,168,76,.12);border:1px solid var(--accent);border-radius:10px;padding:14px 28px;margin-bottom:22px">
+    <div id="r-score" style="font-size:2.4rem;color:var(--accent);font-weight:bold"></div>
+    <div style="color:#888;font-size:.82rem">Final Score</div>
+  </div><br>
+  <button class="btn btn-primary" onclick="restartQuiz()" style="margin:4px">Try Again</button>
+  <button class="btn btn-secondary" onclick="goTo(0)" style="margin:4px">Back to Start</button>
+</div>
+`;}
+
+// ── Charleston interactive ─────────────────────────────────
+let cStep = 0;
+const C_STEPS = [
+  {icon:'⬅️', label:'Pass 3 LEFT', desc:'All 4 players simultaneously push 3 unwanted tiles to their left neighbor.'},
+  {icon:'↕️', label:'Pass 3 ACROSS', desc:'Pass 3 tiles to the player directly across. You may blind-pass tiles you just received.'},
+  {icon:'➡️', label:'Pass 3 RIGHT', desc:'First Charleston complete! Pass 3 to your right. Blind-passing still allowed.'},
+  {icon:'➡️', label:'2nd: Pass 3 RIGHT', desc:'Second Charleston begins — reverse order. Any player could have called "stop" to skip this!'},
+  {icon:'↕️', label:'2nd: Pass 3 ACROSS', desc:'Pass 3 tiles across again.'},
+  {icon:'⬅️', label:'2nd: Pass 3 LEFT', desc:'Second Charleston complete!'},
+  {icon:'🤝', label:'Courtesy Exchange', desc:'Optional: offer 1–3 tiles to the player across. Both must agree and pass the same number.'},
+];
+
+function nextCStep(){
+  if(cStep >= C_STEPS.length){ cStep=0; document.getElementById('c-label').textContent='Ready to start'; document.getElementById('c-arrow').style.opacity='0'; document.getElementById('c-desc').textContent=''; document.getElementById('c-btn').textContent='▶ Start Charleston'; return; }
+  const s = C_STEPS[cStep];
+  document.getElementById('c-label').textContent = `Step ${cStep+1}: ${s.label}`;
+  document.getElementById('c-desc').textContent = s.desc;
+  const arr = document.getElementById('c-arrow');
+  arr.textContent = s.icon; arr.style.opacity='1';
+  cStep++;
+  document.getElementById('c-btn').textContent = cStep >= C_STEPS.length ? '🔄 Reset' : `▶ Next (${cStep+1}/${C_STEPS.length})`;
+}
+
+// ── Game simulator ─────────────────────────────────────────
+const WALL_TILES = [
+  ...BAM.flatMap(t=>[t,t,t,t]),...CRAK.flatMap(t=>[t,t,t,t]),...DOT.flatMap(t=>[t,t,t,t]),
+  ...WIND.flatMap(t=>[t,t,t,t]),...DRAG.flatMap(t=>[t,t,t,t]),
+  ...Array(8).fill('🌸'),...Array(8).fill('🃏'),
+];
+
+let wall=[], rack=[], wallPos=0, drawn=false;
+
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r;}
+
+function resetGame(){
+  wall=shuffle(WALL_TILES); wallPos=0;
+  rack=wall.slice(0,13); wallPos=52; // skip 13*4 for all players
+  drawn=false;
+  const dc=document.getElementById('discard-pile'); if(dc){dc.innerHTML='<span style="color:#444;font-size:.82rem;align-self:center">No discards yet</span>';}
+  const wc=document.getElementById('wall-ct'); if(wc) wc.textContent=wall.length-wallPos;
+  const gm=document.getElementById('game-msg'); if(gm) gm.textContent='Draw a tile from the wall to begin your turn.';
+  const db=document.getElementById('draw-btn'); if(db){db.textContent='Draw from Wall';db.disabled=false;}
+  renderRack();
+}
+
+function renderRack(){
+  const el=document.getElementById('player-rack'); if(!el) return;
+  el.innerHTML = rack.map((e,i)=>`<div class="tile ${tileClass(e)} clickable ${drawn&&i===rack.length-1?'selected':''}" onclick="discardTile(${i})" title="Click to discard">${e}<div class="tile-tip">Click to discard</div></div>`).join('');
+}
+
+function drawTile(){
+  if(drawn){document.getElementById('game-msg').textContent='Already drew — click a tile on your rack to discard it.';return;}
+  if(wallPos>=wall.length){document.getElementById('game-msg').textContent='Wall is empty! Wall game — no winner.';return;}
+  const t=wall[wallPos++]; rack.push(t); drawn=true;
+  document.getElementById('wall-ct').textContent=wall.length-wallPos;
+  document.getElementById('draw-btn').textContent='Now discard a tile';
+  document.getElementById('game-msg').textContent=`Drew: ${t} — now click any tile on your rack to discard it.`;
+  renderRack();
+}
+
+function discardTile(i){
+  if(!drawn){document.getElementById('game-msg').textContent='Draw a tile first!';return;}
+  const t=rack.splice(i,1)[0]; drawn=false;
+  const dp=document.getElementById('discard-pile');
+  if(dp.querySelector('span')) dp.innerHTML='';
+  dp.innerHTML+=`<div class="tile ${tileClass(t)}" style="width:36px;height:50px;font-size:1.3rem">${t}</div>`;
+  document.getElementById('game-msg').textContent=`Discarded: ${t}. Good — next player's turn. Draw again when ready.`;
+  document.getElementById('draw-btn').textContent='Draw from Wall';
+  renderRack();
+}
+
+// ── Call quiz ──────────────────────────────────────────────
+const CQ = [
+  {q:"You have 🀐🀐 in hand. The player to your left discards 🀐. Your target needs a Pung of 1-Bam. What do you do?",
+   tiles:"In hand: 🀐 🀐 — Discarded: 🀐",
+   opts:["Call 'Pung!' and take the tile","Let it pass, draw next turn","Call 'Kong!'","Do nothing — it's not your turn"],
+   ans:0, exp:"Yes! 2 in hand + discard = 3 = Pung. Say 'Pung!', take the tile, expose the group, then discard one tile."},
+  {q:"You have 🀄🀄🀄 in hand. An opponent discards 🀄. Your target needs a Kong of Red Dragons.",
+   tiles:"In hand: 🀄 🀄 🀄 — Discarded: 🀄",
+   opts:["Call 'Pung!'","Call 'Kong!' — 3+1=4","Let it go","Call 'Quint!'"],
+   ans:1, exp:"3 Red Dragons in hand + 1 discard = 4 = Kong. Call 'Kong!'"},
+  {q:"You have 🀇 and the discard is 🀇. You'd have a Pair. Can you call it?",
+   tiles:"In hand: 🀇 — Discarded: 🀇",
+   opts:["Yes, call 'Pair!'","No — Pairs cannot be called","Yes, if it completes Mah Jongg","Only from the player to your right"],
+   ans:1, exp:"You CANNOT call a discard to complete a Pair. Let it pass and try to draw the tile from the wall."},
+  {q:"You need exactly one more tile to complete your winning hand. An opponent just discarded it. What do you say?",
+   tiles:"Your rack: 13 tiles, one away from winning",
+   opts:["Wait — it's not your turn","Mah Jongg! and reveal your complete hand","Pung!","Nothing — you can't win off a discard"],
+   ans:1, exp:"Say 'Mah Jongg!' You can call the winning tile from ANY player at ANY time. Show all 14 tiles!"},
+];
+let cqIdx=0;
+
+function loadCQ(){
+  if(cqIdx>=CQ.length) cqIdx=0;
+  const q=CQ[cqIdx];
+  document.getElementById('cq-text').textContent=q.q;
+  document.getElementById('cq-tiles').textContent=q.tiles;
+  document.getElementById('cq-ctx').textContent='';
+  const fb=document.getElementById('cq-fb'); fb.className='q-fb'; fb.textContent='';
+  document.getElementById('cq-next').style.display='none';
+  document.getElementById('cq-opts').innerHTML=q.opts.map((o,i)=>`<button class="q-opt" onclick="answerCQ(${i})">${o}</button>`).join('');
+}
+
+function answerCQ(i){
+  const q=CQ[cqIdx];
+  document.querySelectorAll('#cq-opts .q-opt').forEach(b=>b.disabled=true);
+  document.querySelectorAll('#cq-opts .q-opt')[q.ans].classList.add('correct');
+  if(i!==q.ans) document.querySelectorAll('#cq-opts .q-opt')[i].classList.add('wrong');
+  const fb=document.getElementById('cq-fb');
+  fb.textContent=(i===q.ans?'✓ Correct! ':'✗ Not quite. ')+q.exp;
+  fb.className='q-fb show '+(i===q.ans?'cfb':'wfb');
+  document.getElementById('cq-next').style.display='inline-flex';
+}
+
+function nextCQ(){ cqIdx=(cqIdx+1)%CQ.length; loadCQ(); }
+
+// ── Main quiz ──────────────────────────────────────────────
+function loadQuiz(){ qIdx=0; qScore=0; showQ(); }
+
+function showQ(){
+  if(qIdx>=QUIZ.length){showResult();return;}
+  const q=QUIZ[qIdx];
+  document.getElementById('q-num').textContent=qIdx+1;
+  document.getElementById('q-score').textContent=qScore;
+  document.getElementById('q-prog-fill').style.width=`${(qIdx/QUIZ.length)*100}%`;
+  document.getElementById('q-area').innerHTML=`
+    <div class="quiz-q">
+      <h3>${q.q}</h3>
+      <div class="quiz-opts" id="mq-opts">${q.opts.map((o,i)=>`<button class="q-opt" onclick="answerQ(${i})">${o}</button>`).join('')}</div>
+      <div id="mq-fb" class="q-fb"></div>
+      <div style="text-align:right;margin-top:12px"><button class="btn btn-primary" id="mq-next" onclick="nextQ()" style="display:none">Next →</button></div>
+    </div>`;
+}
+
+function answerQ(i){
+  const q=QUIZ[qIdx];
+  document.querySelectorAll('#mq-opts .q-opt').forEach(b=>b.disabled=true);
+  document.querySelectorAll('#mq-opts .q-opt')[q.ans].classList.add('correct');
+  if(i!==q.ans) document.querySelectorAll('#mq-opts .q-opt')[i].classList.add('wrong');
+  if(i===q.ans) qScore++;
+  document.getElementById('q-score').textContent=qScore;
+  const fb=document.getElementById('mq-fb');
+  fb.textContent=(i===q.ans?'✓ Correct! ':'✗ Incorrect. ')+q.exp;
+  fb.className='q-fb show '+(i===q.ans?'cfb':'wfb');
+  document.getElementById('mq-next').style.display='inline-flex';
+}
+
+function nextQ(){ qIdx++; showQ(); }
+
+function showResult(){
+  document.getElementById('quiz-wrap').style.display='none';
+  document.getElementById('quiz-result').style.display='block';
+  const pct=Math.round((qScore/QUIZ.length)*100);
+  document.getElementById('r-score').textContent=`${qScore} / ${QUIZ.length}`;
+  const data = pct===100?['🏆','Perfect Score!','You\'re a Mahjong master! Time to sit down at the table!']:
+               pct>=80?['🎉','Excellent!','You know your American Mahjong. A little practice and you\'ll be winning!']:
+               pct>=60?['👍','Good Job!','Solid foundation! Review any missed sections and try again.']:
+               ['📚','Keep Studying!','Review the lessons and try again — you\'ll get there!'];
+  document.getElementById('r-emoji').textContent=data[0];
+  document.getElementById('r-title').textContent=data[1];
+  document.getElementById('r-msg').textContent=data[2];
+}
+
+function restartQuiz(){
+  document.getElementById('quiz-wrap').style.display='block';
+  document.getElementById('quiz-result').style.display='none';
+  loadQuiz();
+}
+
+// ── Navigation ─────────────────────────────────────────────
+// ── Sidebar / hamburger (mobile) ──────────────────────────
+function toggleSidebar(){
+  const s=document.getElementById('sidebar');
+  const o=document.getElementById('sidebar-overlay');
+  const h=document.getElementById('hamburger');
+  const open=s.classList.toggle('mobile-open');
+  o.classList.toggle('mobile-open',open);
+  h.innerHTML = open ? '✕' : '☰';
+  h.setAttribute('aria-expanded', open);
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('mobile-open');
+  document.getElementById('sidebar-overlay').classList.remove('mobile-open');
+  const h=document.getElementById('hamburger');
+  h.innerHTML='☰';
+  h.setAttribute('aria-expanded','false');
+}
+
+function goTo(i){
+  closeSidebar();                                     // always close drawer on nav
+  done.add(curSec);
+  document.querySelector('.section.active')?.classList.remove('active');
+  document.querySelector('.nav-item.active')?.classList.remove('active');
+  curSec=i;
+  document.getElementById('sec-'+i).classList.add('active');
+  document.getElementById('nav-'+i).classList.add('active');
+  document.getElementById('prog-fill').style.width=`${((i+1)/SECTIONS.length)*100}%`;
+  done.forEach(d=>{ const n=document.getElementById('nav-'+d); if(n&&d!==i) n.classList.add('done'); });
+  if(i===5) resetGame();
+  if(i===6) loadCQ();
+  if(i===8) loadQuiz();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function showComplete(){
+  done.add(curSec);
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.add('done'));
+  document.querySelector('.section.active').innerHTML=`
+    <div style="text-align:center;padding:50px 20px">
+      <div style="font-size:3.5rem;margin-bottom:16px">🀄🏆🀄</div>
+      <h1 style="color:var(--accent);font-size:2.2rem;margin-bottom:12px">You're Ready to Play!</h1>
+      <p style="color:#bbb;max-width:480px;margin:0 auto 26px;line-height:1.8">You've completed the American Mahjong tutorial. Get an NMJL card, gather 3 friends, and shuffle those tiles!</p>
+      <div style="display:inline-block;background:rgba(201,168,76,.1);border:1px solid var(--accent);border-radius:10px;padding:22px 30px;margin-bottom:26px;text-align:left">
+        <h3 style="color:#fff;margin-bottom:10px">Quick Reference Card</h3>
+        <ul style="color:#bbb;line-height:2.1;padding-left:18px;font-size:.9rem">
+          <li>152 tiles including 8 Jokers</li>
+          <li>First Charleston: Left → Across → Right (mandatory)</li>
+          <li>Match one hand on the NMJL card to win</li>
+          <li>Joker-free win = double payment</li>
+          <li>Self-draw win = double payment</li>
+          <li>Cannot call a discard for a Pair</li>
+          <li>Mah Jongg beats all other calls</li>
+        </ul>
+      </div><br>
+      <button class="btn btn-primary" onclick="goTo(8)" style="margin:5px">Take the Practice Quiz</button>
+      <button class="btn btn-secondary" onclick="goTo(0)" style="margin:5px">Review from Start</button>
+    </div>`;
+}
+
+// ── Init ───────────────────────────────────────────────────
+const BUILDERS = [s0,s1,s2,s3,s4,s5,s6,s7,s8];
+
+document.addEventListener('DOMContentLoaded',()=>{
+  // Build nav
+  const nav=document.getElementById('nav-menu');
+  nav.innerHTML=SECTIONS.map((s,i)=>`<div class="nav-item ${i===0?'active':''}" id="nav-${i}" onclick="goTo(${i})"><span style="font-size:.7rem;opacity:.5;min-width:16px">${i+1}</span><span>${s.icon} ${s.title}</span></div>`).join('');
+
+  // Build sections
+  const cont=document.getElementById('sections-container');
+  BUILDERS.forEach((fn,i)=>{
+    const div=document.createElement('div');
+    div.className='section'+(i===0?' active':'');
+    div.id='sec-'+i;
+    div.innerHTML=fn()+navBtns(i);
+    cont.appendChild(div);
+  });
+});
+
+// ── Q&A Chat System ───────────────────────────────────────
+const MJ_SYSTEM = `You are an American Mahjong rules expert. Answer questions about American Mahjong (National Mah Jongg League rules) accurately and concisely — aim for under 130 words per answer.
+
+TILES (152 total): Bam 1-9 (×4=36), Crak 1-9 (×4=36), Dot 1-9 (×4=36), Winds E/S/W/N (×4=16), Dragons Red/Green/White (×4=12), Flowers (×8), Jokers (×8).
+
+GROUPS: Pair=2, Pung=3, Kong=4, Quint=5, Sextet=6 identical tiles.
+JOKERS: substitute in groups of 3+ only — NOT in Pairs. Can be exchanged from an opponent's exposed set by giving them the real tile.
+
+THE CARD: Annual NMJL card lists all legal winning hands. Players must match one exactly with their 14 tiles (East starts with 14, others hold 13).
+
+CHARLESTON (mandatory before play):
+- First Charleston: Pass 3 Left → Pass 3 Across → Pass 3 Right.
+- Second Charleston (optional, any player can stop it): Pass 3 Right → Pass 3 Across → Pass 3 Left.
+- Courtesy: optional 1–3 tile swap with player across afterward.
+- Blind pass: you may pass across tiles you just received without looking at them.
+- Never pass Jokers.
+
+GAMEPLAY (clockwise, East first):
+- Draw 1 tile from wall → discard 1 tile (announce aloud). East's first action is to discard only.
+- Calling a discard: say "Pung!", "Kong!", "Quint!", or "Mah Jongg!" before the next player draws.
+- You can call from ANY player's discard. Must have 2+ matching tiles in hand. The group must be needed for your target hand on the card.
+- After calling (non-Mah Jongg): expose the completed group on the right of your rack, then discard 1 tile. Cannot discard the called tile.
+- CANNOT call a discard to complete a Pair — only groups of 3+ or Mah Jongg.
+- Mah Jongg beats all other calls. Otherwise closest clockwise player wins ties.
+
+WINNING:
+- 14 tiles exactly matching one hand on the NMJL card. Say "Mah Jongg!", reveal all tiles, point to the hand on the card.
+- Joker-free win = double payment from all 3 opponents.
+- Self-draw (completing hand by drawing from wall) = double payment.
+- Both bonuses stack: Joker-free self-draw = 4× payment.
+- False Mah Jongg: pay each player the top-value hand on the card; you're out for that hand.
+- Wall game (tiles run out) = no winner, no payment.
+
+SCORING: typically $0.25–$1.00 per player per hand; exact value listed on the NMJL card.
+
+Format answers with **bold** for key terms. Be warm and encouraging. If asked about non-Mahjong topics, politely redirect to Mahjong rules.`;
+
+let chatHistory = [];
+let isTyping = false;
+let recognition = null;
+let micActive = false;
+
+function toggleChat() {
+  const panel = document.getElementById('chat-panel');
+  const overlay = document.getElementById('chat-overlay');
+  const isOpen = panel.classList.contains('open');
+  if (isOpen) {
+    panel.classList.remove('open');
+    overlay.classList.remove('open');
+  } else {
+    panel.classList.add('open');
+    overlay.classList.add('open');
+    document.getElementById('chat-input').focus();
+    checkApiKey();
+  }
+}
+
+function checkApiKey() {
+  const key = localStorage.getItem('mj_api_key');
+  const savedModel = localStorage.getItem('mj_model') || 'google/gemini-2.0-flash-001';
+  const status = document.getElementById('api-status');
+  const sel = document.getElementById('model-select');
+  if (sel) sel.value = savedModel;
+  if (key) {
+    const modelLabel = sel ? sel.options[sel.selectedIndex]?.text : savedModel;
+    status.textContent = `✓ Saved — ${modelLabel}`;
+    status.className = 'api-status ok';
+    status.style.display = 'block';
+    document.getElementById('api-key-input').value = '•'.repeat(20);
+  } else {
+    status.style.display = 'none';
+    document.getElementById('chat-settings-body').classList.add('open');
+    document.getElementById('chat-settings-toggle').querySelector('.toggle-arrow').textContent = '▲';
+  }
+}
+
+function toggleSettings() {
+  const body = document.getElementById('chat-settings-body');
+  const arrow = document.getElementById('chat-settings-toggle').querySelector('.toggle-arrow');
+  const open = body.classList.toggle('open');
+  arrow.textContent = open ? '▲' : '▼';
+  if (open && !localStorage.getItem('mj_api_key')) {
+    document.getElementById('api-key-input').value = '';
+    document.getElementById('api-key-input').focus();
+  }
+}
+
+function saveApiKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val || val.includes('•')) { alert('Please enter a valid OpenRouter API key.'); return; }
+  localStorage.setItem('mj_api_key', val);
+  const model = document.getElementById('model-select').value;
+  localStorage.setItem('mj_model', model);
+  const status = document.getElementById('api-status');
+  const modelLabel = document.getElementById('model-select').options[document.getElementById('model-select').selectedIndex].text;
+  status.textContent = `✓ Saved — ${modelLabel}`;
+  status.className = 'api-status ok';
+  status.style.display = 'block';
+  document.getElementById('api-key-input').value = '•'.repeat(20);
+  document.getElementById('chat-settings-body').classList.remove('open');
+  document.getElementById('chat-settings-toggle').querySelector('.toggle-arrow').textContent = '▼';
+  addSystemMsg(`Ready! Using **${modelLabel}** via OpenRouter. Ask me anything about American Mahjong rules.`);
+}
+
+function clearApiKey() {
+  localStorage.removeItem('mj_api_key');
+  document.getElementById('api-key-input').value = '';
+  const status = document.getElementById('api-status');
+  status.textContent = '✗ No API key set';
+  status.className = 'api-status err';
+  status.style.display = 'block';
+}
+
+function addMsg(role, text) {
+  const el = document.createElement('div');
+  if (role === 'user') {
+    el.className = 'msg msg-user';
+    el.textContent = text;
+  } else {
+    el.className = 'msg msg-ai';
+    el.innerHTML = mdToHtml(text);
+  }
+  document.getElementById('chat-messages').appendChild(el);
+  scrollChat();
+  return el;
+}
+
+function addSystemMsg(text) {
+  const el = document.createElement('div');
+  el.className = 'msg msg-system';
+  el.textContent = text;
+  document.getElementById('chat-messages').appendChild(el);
+  scrollChat();
+}
+
+function showTyping() {
+  const el = document.createElement('div');
+  el.className = 'msg msg-typing';
+  el.id = 'typing-indicator';
+  el.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  document.getElementById('chat-messages').appendChild(el);
+  scrollChat();
+}
+
+function hideTyping() {
+  document.getElementById('typing-indicator')?.remove();
+}
+
+function scrollChat() {
+  const msgs = document.getElementById('chat-messages');
+  setTimeout(() => msgs.scrollTop = msgs.scrollHeight, 50);
+}
+
+function mdToHtml(text) {
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/\n/g,'<br>');
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text || isTyping) return;
+
+  const apiKey = localStorage.getItem('mj_api_key');
+  if (!apiKey) {
+    document.getElementById('chat-settings-body').classList.add('open');
+    document.getElementById('chat-settings-toggle').querySelector('.toggle-arrow').textContent = '▲';
+    addSystemMsg('Please enter your Anthropic API key in settings below to enable answers.');
+    return;
+  }
+
+  input.value = '';
+  input.style.height = 'auto';
+  addMsg('user', text);
+  chatHistory.push({ role: 'user', content: text });
+  isTyping = true;
+  document.getElementById('send-btn').disabled = true;
+  showTyping();
+
+  try {
+    const messages = chatHistory.slice(-10); // keep last 10 turns for context
+    const model = localStorage.getItem('mj_model') || 'google/gemini-2.0-flash-001';
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+        'HTTP-Referer': window.location.href,
+        'X-Title': 'American Mahjong Tutorial'
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 512,
+        messages: [{ role: 'system', content: MJ_SYSTEM }, ...messages]
+      })
+    });
+
+    hideTyping();
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        addSystemMsg('Invalid API key — please update it in settings below.');
+        const status = document.getElementById('api-status');
+        status.textContent = '✗ Invalid API key';
+        status.className = 'api-status err';
+        status.style.display = 'block';
+      } else {
+        addSystemMsg(`Error ${res.status}: ${err.error?.message || 'Something went wrong. Please try again.'}`);
+      }
+      chatHistory.pop();
+    } else {
+      const data = await res.json();
+      const reply = data.choices?.[0]?.message?.content ?? '(empty response)';
+      addMsg('assistant', reply);
+      chatHistory.push({ role: 'assistant', content: reply });
+    }
+  } catch (e) {
+    hideTyping();
+    addSystemMsg('Network error. Check your connection and try again.');
+    chatHistory.pop();
+  }
+
+  isTyping = false;
+  document.getElementById('send-btn').disabled = false;
+  document.getElementById('chat-input').focus();
+}
+
+function handleChatKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResizeInput(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+// ── Speech Recognition ───────────────────────────────────
+function initSpeech() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = document.getElementById('mic-btn');
+  const noSR = document.getElementById('no-sr-note');
+  if (!SR) {
+    micBtn.style.display = 'none';
+    noSR.style.display = 'block';
+    return;
+  }
+  recognition = new SR();
+  recognition.continuous = false;
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = (e) => {
+    const transcript = e.results[0][0].transcript;
+    document.getElementById('chat-input').value = transcript;
+    autoResizeInput(document.getElementById('chat-input'));
+    stopMic();
+  };
+  recognition.onerror = () => stopMic();
+  recognition.onend = () => stopMic();
+}
+
+function toggleMic() {
+  if (!recognition) return;
+  if (micActive) { recognition.stop(); stopMic(); }
+  else { startMic(); }
+}
+
+function startMic() {
+  try {
+    recognition.start();
+    micActive = true;
+    const btn = document.getElementById('mic-btn');
+    btn.classList.add('listening');
+    btn.title = 'Listening… tap to stop';
+    btn.innerHTML = '🔴';
+  } catch(e) { stopMic(); }
+}
+
+function stopMic() {
+  micActive = false;
+  const btn = document.getElementById('mic-btn');
+  btn.classList.remove('listening');
+  btn.title = 'Tap to dictate';
+  btn.innerHTML = '🎤';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initSpeech();
+  // Show welcome message when chat first opens
+  document.getElementById('chat-fab').addEventListener('click', () => {
+    if (document.getElementById('chat-messages').children.length === 0) {
+      addMsg('assistant', "Hi! I'm your **American Mahjong rules expert**. Ask me anything — calling rules, the Charleston, Joker strategies, scoring, you name it!\n\nYou can type or tap the 🎤 mic button to dictate your question.");
+    }
+  });
+});
+</script>
+
+<!-- Q&A Floating Button -->
+<button id="chat-fab" onclick="toggleChat()">
+  <span>🀄</span> Ask Rules
+</button>
+
+<!-- Overlay -->
+<div id="chat-overlay" onclick="toggleChat()"></div>
+
+<!-- Chat Panel -->
+<div id="chat-panel">
+  <div id="chat-header">
+    <h3><span>🀄</span> Mahjong Rules Q&amp;A</h3>
+    <div class="chat-hdr-btns">
+      <button onclick="chatHistory=[];document.getElementById('chat-messages').innerHTML='';addMsg('assistant','Chat cleared! Ask me anything about American Mahjong rules.');" title="Clear chat">🗑️</button>
+      <button onclick="toggleChat()" title="Close">✕</button>
+    </div>
+  </div>
+
+  <div id="chat-messages"></div>
+
+  <div id="chat-input-row">
+    <button id="mic-btn" onclick="toggleMic()" title="Tap to dictate">🎤</button>
+    <textarea id="chat-input" placeholder="Ask about rules, the Charleston, calling tiles…" rows="1"
+      onkeydown="handleChatKey(event)" oninput="autoResizeInput(this)"></textarea>
+    <button id="send-btn" onclick="sendMessage()">↑</button>
+  </div>
+
+  <div id="no-sr-note">Speech input not supported in this browser</div>
+
+  <div id="chat-settings-bar">
+    <button id="chat-settings-toggle" onclick="toggleSettings()">
+      <span style="font-size:.9rem">⚙️</span> OpenRouter Settings
+      <span class="toggle-arrow" style="margin-left:auto">▼</span>
+    </button>
+    <div id="chat-settings-body">
+      <div class="settings-row" style="margin-bottom:7px">
+        <input id="api-key-input" type="password" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false">
+        <button class="key-btn key-save" onclick="saveApiKey()">Save</button>
+        <button class="key-btn key-clear" onclick="clearApiKey()">Clear</button>
+      </div>
+      <select id="model-select" style="width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:7px 10px;color:#f0e6c8;font-family:Georgia,serif;font-size:.8rem;outline:none;cursor:pointer;margin-bottom:4px">
+        <optgroup label="── Fast &amp; Free ──" style="color:#888">
+          <option value="google/gemini-2.0-flash-001">Gemini 2.0 Flash (Google)</option>
+          <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B (Meta · free tier)</option>
+          <option value="mistralai/mistral-small-3.2-24b-instruct:free">Mistral Small 3.2 24B (free tier)</option>
+        </optgroup>
+        <optgroup label="── Balanced ──" style="color:#888">
+          <option value="openai/gpt-4o-mini">GPT-4o Mini (OpenAI)</option>
+          <option value="anthropic/claude-haiku-4-5">Claude Haiku 4.5 (Anthropic)</option>
+          <option value="google/gemini-2.5-flash-preview">Gemini 2.5 Flash (Google)</option>
+        </optgroup>
+        <optgroup label="── Powerful ──" style="color:#888">
+          <option value="openai/gpt-4o">GPT-4o (OpenAI)</option>
+          <option value="anthropic/claude-sonnet-4-5">Claude Sonnet 4.5 (Anthropic)</option>
+          <option value="google/gemini-2.5-pro-preview">Gemini 2.5 Pro (Google)</option>
+        </optgroup>
+      </select>
+      <div id="api-status" style="display:none"></div>
+      <p class="settings-note">
+        Key stored only in this browser — sent directly to OpenRouter, never elsewhere.
+        Get a key &amp; see credits at <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>.
+      </p>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
